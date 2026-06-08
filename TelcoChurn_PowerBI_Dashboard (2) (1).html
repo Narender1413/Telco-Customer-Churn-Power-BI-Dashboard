@@ -1,0 +1,1256 @@
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Telco Customer Churn – Power BI Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#06152e;color:#fff;min-height:100vh;overflow-x:hidden;}
+
+/* BACKGROUND ARCS */
+.arc1,.arc2,.arc3,.arc4{position:fixed;border-radius:50%;pointer-events:none;z-index:0;}
+.arc1{bottom:-280px;left:-220px;width:900px;height:900px;border:2px solid rgba(30,100,180,0.14);}
+.arc2{bottom:-370px;left:-310px;width:1200px;height:1200px;border:1.5px solid rgba(30,100,180,0.10);}
+.arc3{bottom:-460px;left:-400px;width:1500px;height:1500px;border:1px solid rgba(30,100,180,0.07);}
+.arc4{top:-200px;right:-200px;width:700px;height:700px;border:1px solid rgba(60,140,220,0.07);}
+
+.content-wrap{position:relative;z-index:1;}
+
+/* TOPBAR */
+.pbi-topbar{background:#1e1e1e;height:38px;display:flex;align-items:center;padding:0 10px;gap:0;border-bottom:1px solid #333;position:relative;}
+.tb-logo{display:flex;align-items:center;gap:6px;padding:0 10px;margin-right:6px;}
+.tb-logo svg{width:20px;height:20px;}
+.tb-logo span{font-size:12px;font-weight:600;color:#fff;}
+.tb-menu{display:flex;}
+.tb-menu span{font-size:11px;color:#ccc;padding:0 10px;height:38px;display:flex;align-items:center;cursor:pointer;}
+.tb-menu span:hover{background:#2d2d2d;color:#fff;}
+.tb-file-title{position:absolute;left:50%;transform:translateX(-50%);font-size:11.5px;color:#ddd;font-weight:500;}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:8px;padding-right:6px;}
+.tb-icon{width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;border-radius:3px;}
+.tb-icon:hover{background:#2d2d2d;}
+
+/* RIBBON */
+.pbi-ribbon{background:#f0f0f0;padding:0 10px;display:flex;gap:0;border-bottom:1px solid #d0d0d0;height:32px;align-items:center;}
+.rb-tab{font-size:11px;color:#333;cursor:pointer;padding:0 12px;height:100%;display:flex;align-items:center;border-bottom:2px solid transparent;}
+.rb-tab.active{color:#0078d4;border-bottom-color:#0078d4;font-weight:600;}
+.rb-tab:hover:not(.active){background:#e0e0e0;}
+.rb-sep{width:1px;height:18px;background:#d0d0d0;margin:0 6px;}
+
+/* DOWNLOAD */
+.dl-btn{position:fixed;top:6px;right:14px;z-index:999;background:#f2c811;color:#1a1a1a;border:none;padding:6px 13px;border-radius:4px;font-size:11.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:inherit;}
+.dl-btn:hover{background:#e0b800;}
+
+/* PAGE CONTAINER */
+.page{display:none;}
+.page.active{display:block;}
+
+/* PAGE BANNER */
+.page-banner{padding:9px 18px;display:flex;align-items:center;position:relative;min-height:50px;gap:10px;}
+.page-banner h1{font-size:20px;font-weight:700;line-height:1.1;}
+.page-banner p{font-size:11px;margin-top:2px;opacity:.8;}
+.pg1-banner{background:linear-gradient(135deg,#c8dfa0,#aed175 45%,#9bc85c);color:#1a2e08;}
+.pg2-banner{background:linear-gradient(135deg,#5b8fd4,#3d72c0 45%,#2d5fa8);color:#fff;}
+.pg3-banner{background:linear-gradient(135deg,#9b6db5,#7c4da0 45%,#6b3d90);color:#fff;}
+.pg4-banner{background:linear-gradient(135deg,#d47a5b,#c05a3d 45%,#a84a30);color:#fff;}
+.nav-arrow{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,0.22);border:1px solid rgba(255,255,255,0.38);padding:4px 11px;border-radius:3px;cursor:pointer;font-size:15px;font-weight:700;color:rgba(255,255,255,0.9);line-height:1;transition:background .15s;}
+.nav-arrow:hover{background:rgba(255,255,255,0.38);}
+.left-arrow{left:14px;}
+.right-arrow{right:14px;}
+.pg1-banner .nav-arrow{color:rgba(0,0,0,0.55);border-color:rgba(0,0,0,0.18);background:rgba(0,0,0,0.1);}
+.pg1-banner .nav-arrow:hover{background:rgba(0,0,0,0.18);}
+.banner-icon{font-size:22px;line-height:1;}
+.banner-badge{background:rgba(255,255,255,0.2);border-radius:12px;padding:2px 9px;font-size:10px;font-weight:600;margin-top:3px;display:inline-block;}
+
+/* KPI ROW */
+.kpi-row{display:flex;gap:7px;padding:7px 13px 4px;}
+.kpi{background:#fff;color:#111;border-radius:3px;padding:9px 13px;flex:1;min-width:0;border-top:3px solid #e0e0e0;position:relative;overflow:hidden;}
+.kpi:nth-child(1){border-top-color:#0078d4;}
+.kpi:nth-child(2){border-top-color:#e05c5c;}
+.kpi:nth-child(3){border-top-color:#f5a623;}
+.kpi:nth-child(4){border-top-color:#5cb85c;}
+.kpi:nth-child(5){border-top-color:#9b59b6;}
+.kpi .kv{font-size:26px;font-weight:700;line-height:1;color:#111;}
+.kpi .kl{font-size:9.5px;color:#666;margin-top:4px;line-height:1.3;font-weight:500;}
+.kpi .ktrend{font-size:9px;color:#888;margin-top:2px;}
+.kpi-pulse{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;}
+
+/* CHART AREA */
+.charts-area{padding:0 13px 12px;}
+.chart-row{display:grid;gap:7px;margin-bottom:7px;}
+.r5{grid-template-columns:repeat(5,1fr);}
+.r4{grid-template-columns:repeat(4,1fr);}
+.r3{grid-template-columns:repeat(3,1fr);}
+.r2{grid-template-columns:repeat(2,1fr);}
+.r1{grid-template-columns:1fr;}
+.cs2{grid-column:span 2;}
+.cs3{grid-column:span 3;}
+
+/* CHART BOX */
+.chart-box{background:rgba(255,255,255,0.95);border-radius:3px;padding:9px 10px;color:#111;overflow:hidden;}
+.chart-box.dark{background:rgba(6,21,46,0.9);color:#ddd;border:1px solid rgba(255,255,255,0.12);}
+.ct{font-size:9.5px;font-weight:700;color:#222;margin-bottom:5px;line-height:1.3;letter-spacing:.1px;}
+.chart-box.dark .ct{color:#bbb;}
+.cw{position:relative;}
+.leg{display:flex;flex-wrap:wrap;gap:7px;margin-top:5px;}
+.li{display:flex;align-items:center;gap:4px;font-size:9.5px;color:#444;}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0;}
+.ld.c{border-radius:50%;}
+
+/* SLICER */
+.slicer-box{background:rgba(255,255,255,0.95);border-radius:3px;padding:9px 10px;color:#111;}
+.slt{font-size:10.5px;font-weight:700;color:#222;margin-bottom:7px;border-bottom:1px solid #e0e0e0;padding-bottom:4px;display:flex;align-items:center;gap:5px;}
+.slt::before{content:'⊟';color:#0078d4;}
+.sg{margin-bottom:7px;}
+.sg label{font-size:9px;color:#555;font-weight:700;margin-bottom:3px;display:block;text-transform:uppercase;letter-spacing:.4px;}
+.sg select,.sg input[type=range]{width:100%;border:1px solid #ccc;border-radius:2px;padding:3px 5px;font-size:11px;background:#fafafa;color:#111;font-family:inherit;cursor:pointer;}
+.sg select:focus{outline:none;border-color:#0078d4;}
+.slicer-kv{font-size:11px;font-weight:700;color:#0078d4;font-family:monospace;}
+.slicer-stat{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #f0f0f0;font-size:9.5px;}
+.slicer-stat:last-child{border-bottom:none;}
+.slicer-stat .sk{color:#666;}
+.slicer-stat .sv{font-weight:700;color:#111;}
+.btn-rst{width:100%;background:#f4f4f4;border:1px solid #ddd;border-radius:2px;padding:4px;font-size:10px;color:#333;cursor:pointer;font-family:inherit;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:4px;}
+.btn-rst:hover{background:#e8e8e8;}
+
+/* TABLE / MATRIX */
+.tbl{width:100%;border-collapse:collapse;font-size:9.5px;}
+.tbl th{background:#f0f4f8;padding:4px 6px;text-align:left;font-weight:700;color:#333;font-size:9px;text-transform:uppercase;border-bottom:1px solid #ddd;}
+.tbl td{padding:4px 6px;border-bottom:1px solid #f0f0f0;color:#333;vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:#f7f9fb;}
+.tbl td.num{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;}
+.tbl td.pos{color:#237a3d;}
+.tbl td.neg{color:#c0392b;}
+.tbl td.warn{color:#c87d0a;}
+.heat-bar{height:5px;border-radius:3px;display:inline-block;vertical-align:middle;margin-left:4px;}
+
+/* DONUT CENTER */
+.dcenter{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;}
+.dcv{font-size:18px;font-weight:700;color:#111;line-height:1;}
+.dcl{font-size:9px;color:#888;margin-top:1px;}
+
+/* FUNNEL */
+.funnel-item{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.flabel{font-size:9.5px;color:#333;width:88px;flex-shrink:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fbar-wrap{flex:1;height:22px;background:#f0f0f0;border-radius:3px;overflow:hidden;}
+.fbar{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:6px;font-size:9px;color:#fff;font-weight:700;}
+.fval{font-size:9.5px;font-weight:700;color:#333;font-variant-numeric:tabular-nums;width:38px;text-align:right;}
+
+/* INSIGHT STRIP */
+.insight{background:#f0f7ff;border-left:3px solid #0078d4;padding:5px 7px;margin-top:5px;font-size:9px;color:#1a5276;line-height:1.45;border-radius:0 2px 2px 0;}
+.insight b{font-weight:700;}
+
+/* WATERFALL helper */
+.wf-legend{display:flex;gap:8px;margin-top:4px;font-size:9px;}
+.wf-li{display:flex;align-items:center;gap:3px;color:#444;}
+.wf-dot{width:8px;height:8px;border-radius:2px;}
+
+/* PAGE TABS */
+.page-tabs{position:fixed;bottom:0;left:0;right:0;background:#1e1e1e;display:flex;align-items:center;gap:1px;padding:0 12px;height:34px;border-top:1px solid #3a3a3a;z-index:100;}
+.ptab{padding:0 16px;height:100%;display:flex;align-items:center;font-size:10.5px;color:#999;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;gap:5px;transition:color .15s,background .15s;}
+.ptab.active{color:#fff;border-bottom-color:#0078d4;background:rgba(0,120,212,0.12);}
+.ptab:hover:not(.active){color:#ddd;background:rgba(255,255,255,0.05);}
+.ptab-num{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;}
+.ptab.active .ptab-num{background:#0078d4;}
+.page-count{font-size:9.5px;color:#666;margin-left:auto;}
+</style>
+</head>
+<body>
+
+<div class="arc1"></div><div class="arc2"></div><div class="arc3"></div><div class="arc4"></div>
+
+<button class="dl-btn" onclick="dlPage()">⬇ Download HTML</button>
+
+<div class="content-wrap">
+
+<!-- TOPBAR -->
+<div class="pbi-topbar">
+  <div class="tb-logo">
+    <svg viewBox="0 0 20 20" fill="none"><rect width="20" height="20" rx="3" fill="#f2c811"></rect><rect x="3" y="10" width="4" height="7" rx="1" fill="#1e1e1e"></rect><rect x="8" y="6" width="4" height="11" rx="1" fill="#1e1e1e"></rect><rect x="13" y="3" width="4" height="14" rx="1" fill="#1e1e1e"></rect></svg>
+    <span>Power BI Desktop</span>
+  </div>
+  <div class="tb-menu">
+    <span>File</span><span>Home</span><span>Insert</span><span>Modeling</span><span>View</span><span>Optimize</span><span>Help</span>
+  </div>
+  <div class="tb-file-title">Telco_Customer_Churn.pbix – Power BI Desktop</div>
+  <div class="tb-right">
+    <div class="tb-icon">−</div><div class="tb-icon">□</div><div class="tb-icon">✕</div>
+  </div>
+</div>
+
+<!-- RIBBON -->
+<div class="pbi-ribbon">
+  <span class="rb-tab active">Report View</span>
+  <span class="rb-sep"></span>
+  <span class="rb-tab">Data View</span>
+  <span class="rb-tab">Model View</span>
+  <span class="rb-sep"></span>
+  <span class="rb-tab">DAX Query View</span>
+</div>
+
+<!-- ========================================================= -->
+<!-- PAGE 1: CUSTOMER DEMOGRAPHICS                              -->
+<!-- ========================================================= -->
+<div class="page active" id="pg1">
+  <div class="page-banner pg1-banner">
+    <button class="nav-arrow left-arrow" onclick="goPage(4)">◄</button>
+    <span class="banner-icon">👥</span>
+    <div>
+      <h1>Customer Churn Analysis</h1>
+      <p>1 &nbsp;·&nbsp; Customer Demographics Analysis</p>
+    </div>
+    <button class="nav-arrow right-arrow" onclick="goPage(2)">►</button>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-pulse" style="background:#e8f2ff;">📊</div>
+      <div class="kv" id="kv-total">7,043</div>
+      <div class="kl">Total Customers</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-pulse" style="background:#fdecea;">🚪</div>
+      <div class="kv" id="kv-churned">1,869</div>
+      <div class="kl">Churned Customers</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-pulse" style="background:#fff8e1;">⚠️</div>
+      <div class="kv" id="kv-cr">26.54%</div>
+      <div class="kl">Churn Rate</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-pulse" style="background:#eafaf1;">💵</div>
+      <div class="kv" id="kv-mc">$64.76</div>
+      <div class="kl">Avg Monthly Charges</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-pulse" style="background:#f5eef8;">📅</div>
+      <div class="kv" id="kv-at">32.37</div>
+      <div class="kl">Avg Tenure (months)</div>
+    </div>
+  </div>
+
+  <div class="charts-area">
+
+    <!-- ROW 1: Slicer · Gender Clustered Bar · Gender Donut · Senior Churn -->
+    <div class="chart-row" style="grid-template-columns:1.4fr 1.8fr 1.5fr 2.3fr;">
+
+      <!-- SLICER -->
+      <div class="slicer-box">
+        <div class="slt">Filters / Slicers</div>
+        <div class="sg">
+          <label>Gender</label>
+          <select id="sl-gender" onchange="applyFilter()">
+            <option value="All">All Genders</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+          </select>
+        </div>
+        <div class="sg">
+          <label>Contract Type</label>
+          <select id="sl-contract" onchange="applyFilter()">
+            <option value="All">All Contracts</option>
+            <option value="Month-to-month">Month-to-month</option>
+            <option value="One year">One year</option>
+            <option value="Two year">Two year</option>
+          </select>
+        </div>
+        <button class="btn-rst" onclick="resetFilter()">↺ &nbsp;Reset All Filters</button>
+        <div style="margin-top:8px;padding-top:6px;border-top:1px solid #eee;">
+          <div class="slicer-stat"><span class="sk">Retained</span><span class="sv" id="sl-retained">5,174</span></div>
+          <div class="slicer-stat"><span class="sk">Risk Level</span><span class="sv" id="sl-risk" style="color:#c0392b;">HIGH</span></div>
+          <div class="slicer-stat"><span class="sk">Avg Tenure</span><span class="sv" id="sl-at">32.37 mo</span></div>
+          <div class="slicer-stat"><span class="sk">Avg Charges</span><span class="sv" id="sl-mc">$64.76</span></div>
+        </div>
+      </div>
+
+      <!-- Q6: Sum tenure + MonthlyCharges by gender (clustered) -->
+      <div class="chart-box">
+        <div class="ct">Sum of Tenure &amp; Monthly Charges by Gender</div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:#4472c4"></div>Sum of Tenure</div>
+          <div class="li"><div class="ld" style="background:#70b0e0"></div>Sum of Monthly Charges</div>
+        </div>
+        <div class="cw" style="height:150px;"><canvas id="c1a" width="199" height="187" style="display: block; box-sizing: border-box; height: 150px; width: 159px;"></canvas></div>
+      </div>
+
+      <!-- Q1: Gender Donut -->
+      <div class="chart-box">
+        <div class="ct">Customer Count by Gender (Q1)</div>
+        <div class="cw" style="height:130px;position:relative;">
+          <canvas id="c1b" width="161" height="162" style="display: block; box-sizing: border-box; height: 130px; width: 129px;"></canvas>
+          <div class="dcenter"><div class="dcv" id="dc-total">7,043</div><div class="dcl">Customers</div></div>
+        </div>
+        <div class="leg">
+          <div class="li"><div class="ld c" style="background:#4472c4"></div>Male 3,555 (50.5%)</div>
+          <div class="li"><div class="ld c" style="background:#70b0e0"></div>Female 3,488 (49.5%)</div>
+        </div>
+      </div>
+
+      <!-- Q2: Senior Citizen Churn – Horizontal Stacked -->
+      <div class="chart-box">
+        <div class="ct">Senior Citizen Churn vs Retained (Q2)</div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:#4472c4"></div>Retained (No Churn)</div>
+          <div class="li"><div class="ld" style="background:#e05c5c"></div>Churned (Yes)</div>
+        </div>
+        <div class="cw" style="height:120px;"><canvas id="c1c" width="261" height="150" style="display: block; box-sizing: border-box; height: 120px; width: 209px;"></canvas></div>
+        <div class="insight"><b>Senior citizens:</b> 41.7% churn vs 23.6% for non-seniors — 1.77× higher churn risk</div>
+      </div>
+    </div>
+
+    <!-- ROW 2: Tenure Histogram (Q3) · Scatter Monthly Charges vs Tenure by Gender (Q6) -->
+    <div class="chart-row r2">
+      <!-- Q3: Customer count by tenure – histogram -->
+      <div class="chart-box">
+        <div class="ct">Customer Distribution by Tenure (Months) — Q3</div>
+        <div class="cw" style="height:155px;"><canvas id="c1d" width="419" height="193" style="display: block; box-sizing: border-box; height: 155px; width: 335px;"></canvas></div>
+        <div class="insight"><b>Insight:</b> Highest customer concentration at Month 1 (613 customers) and Month 72 (362) — U-shaped distribution showing heavy early dropout and long-term loyal base.</div>
+      </div>
+      <!-- Q6: Scatter – Monthly Charges vs Tenure by Gender -->
+      <div class="chart-box">
+        <div class="ct">Monthly Charges vs Tenure, Segmented by Gender — Q6</div>
+        <div class="cw" style="height:155px;"><canvas id="c1e" width="419" height="193" style="display: block; box-sizing: border-box; height: 155px; width: 335px;"></canvas></div>
+        <div class="leg">
+          <div class="li"><div class="ld c" style="background:rgba(68,114,196,0.7)"></div>Male (Avg $64.33)</div>
+          <div class="li"><div class="ld c" style="background:rgba(240,120,80,0.7)"></div>Female (Avg $65.20)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 3: Q4 Churn Rate by Tenure · Q5 Avg Monthly by Tenure · Churn Funnel -->
+    <div class="chart-row r3">
+      <!-- Q4: Churn Rate by tenure segment -->
+      <div class="chart-box">
+        <div class="ct">Churn Rate by Tenure Segment — Q4</div>
+        <div class="cw" style="height:135px;"><canvas id="c1f" width="268" height="168" style="display: block; box-sizing: border-box; height: 135px; width: 214px;"></canvas></div>
+        <div class="insight"><b>0–12 months:</b> 47.4% churn → drops to just 6.6% at 61–72 months. Retention improves dramatically over time.</div>
+      </div>
+
+      <!-- Q5: Avg Monthly Charges by Tenure -->
+      <div class="chart-box">
+        <div class="ct">Average Monthly Charges by Tenure Segment — Q5</div>
+        <div class="cw" style="height:135px;"><canvas id="c1g" width="268" height="168" style="display: block; box-sizing: border-box; height: 135px; width: 214px;"></canvas></div>
+        <div class="insight"><b>Trend:</b> Avg monthly charge increases from $56.10 (0–12mo) to $75.95 (61–72mo) — premium plans adopted over time.</div>
+      </div>
+
+      <!-- CHURN FUNNEL BY CONTRACT -->
+      <div class="chart-box">
+        <div class="ct">Churn Volume Funnel by Contract Type</div>
+        <div class="funnel-item" style="margin-top:8px;">
+          <div class="flabel">Month-to-Month</div>
+          <div class="fbar-wrap"><div class="fbar" style="width:100%;background:#e05c5c;">42.7%</div></div>
+          <div class="fval">1,655</div>
+        </div>
+        <div class="funnel-item">
+          <div class="flabel">One Year</div>
+          <div class="fbar-wrap"><div class="fbar" style="width:25%;background:#f5a623;">11.3%</div></div>
+          <div class="fval">166</div>
+        </div>
+        <div class="funnel-item">
+          <div class="flabel">Two Year</div>
+          <div class="fbar-wrap"><div class="fbar" style="width:7%;background:#5cb85c;">2.8%</div></div>
+          <div class="fval">48</div>
+        </div>
+        <div class="insight" style="margin-top:10px;"><b>M-to-M churners</b> are 15× more likely to leave than 2-year contract holders.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- END PAGE 1 -->
+
+
+<!-- ========================================================= -->
+<!-- PAGE 2: SERVICE & INTERNET ANALYSIS                        -->
+<!-- ========================================================= -->
+<div class="page" id="pg2">
+  <div class="page-banner pg2-banner">
+    <button class="nav-arrow left-arrow" onclick="goPage(1)">◄</button>
+    <span class="banner-icon">📡</span>
+    <div>
+      <h1>Service &amp; Internet Analysis</h1>
+      <p>2 &nbsp;·&nbsp; Internet Service · Add-on Services · Streaming · Phone · Security</p>
+    </div>
+    <button class="nav-arrow right-arrow" onclick="goPage(3)">►</button>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="kv">3,096</div><div class="kl">Fiber Optic Customers</div></div>
+    <div class="kpi"><div class="kv">41.9%</div><div class="kl">Fiber Optic Churn Rate</div></div>
+    <div class="kpi"><div class="kv">6,361</div><div class="kl">Have Phone Service</div></div>
+    <div class="kpi"><div class="kv">41.8%</div><div class="kl">No Online Security Churn</div></div>
+    <div class="kpi"><div class="kv">7.4%</div><div class="kl">No Internet Churn Rate</div></div>
+  </div>
+
+  <div class="charts-area">
+
+    <!-- ROW 1 -->
+    <div class="chart-row" style="grid-template-columns:2.2fr 1.5fr 1.5fr 1.8fr;">
+      <!-- Combo: Internet Service Count + Churn Rate -->
+      <div class="chart-box">
+        <div class="ct">Customer Count &amp; Churn Rate by Internet Service</div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:#4472c4"></div>Count of Customers</div>
+          <div class="li"><div class="ld c" style="background:#e05c5c"></div>Churn Rate % (line)</div>
+        </div>
+        <div class="cw" style="height:148px;"><canvas id="c2a" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight"><b>Fiber Optic</b> has the highest churn (41.9%) likely due to premium pricing attracting price-sensitive customers.</div>
+      </div>
+
+      <!-- Phone Service Donut -->
+      <div class="chart-box">
+        <div class="ct">Phone Service Distribution</div>
+        <div class="cw" style="height:120px;position:relative;">
+          <canvas id="c2b" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas>
+          <div class="dcenter"><div class="dcv" style="font-size:14px;">90.3%</div><div class="dcl">Have Phone</div></div>
+        </div>
+        <div class="leg">
+          <div class="li"><div class="ld c" style="background:#4472c4"></div>Yes: 6,361</div>
+          <div class="li"><div class="ld c" style="background:#bbb"></div>No: 682</div>
+        </div>
+      </div>
+
+      <!-- Streaming donut -->
+      <div class="chart-box">
+        <div class="ct">Streaming TV / Movies</div>
+        <div class="cw" style="height:120px;position:relative;">
+          <canvas id="c2c" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas>
+          <div class="dcenter"><div class="dcv" style="font-size:13px;">38.4%</div><div class="dcl">Churn w/ Stream</div></div>
+        </div>
+        <div class="leg">
+          <div class="li"><div class="ld c" style="background:#4472c4"></div>No Streaming (30.1%)</div>
+          <div class="li"><div class="ld c" style="background:#f5a623"></div>Streaming TV (30.1%)</div>
+          <div class="li"><div class="ld c" style="background:#5cb85c"></div>No Internet (7.4%)</div>
+        </div>
+      </div>
+
+      <!-- Online Security churn bar -->
+      <div class="chart-box">
+        <div class="ct">Churn Rate by Online Security Status</div>
+        <div class="cw" style="height:148px;"><canvas id="c2d" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">Customers <b>without</b> security churn at 41.8% vs 14.6% with it — a <b>2.9× difference</b>.</div>
+      </div>
+    </div>
+
+    <!-- ROW 2 -->
+    <div class="chart-row r2">
+      <!-- Add-on services stacked horizontal bar – churn impact -->
+      <div class="chart-box">
+        <div class="ct">Churn Rate by Add-on Service (Yes vs No vs No Internet)</div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:#e05c5c"></div>No (has internet, no service)</div>
+          <div class="li"><div class="ld" style="background:#4472c4"></div>Yes (has service)</div>
+          <div class="li"><div class="ld" style="background:#aaa"></div>No Internet Service</div>
+        </div>
+        <div class="cw" style="height:160px;"><canvas id="c2e" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">All add-on services significantly reduce churn — Online Security and Tech Support have the <b>strongest protective effect</b>.</div>
+      </div>
+
+      <!-- Internet service stacked by churn -->
+      <div class="chart-box">
+        <div class="ct">Customer Count by Internet Service &amp; Churn Status</div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:#4472c4"></div>Retained (No)</div>
+          <div class="li"><div class="ld" style="background:#e05c5c"></div>Churned (Yes)</div>
+        </div>
+        <div class="cw" style="height:160px;"><canvas id="c2f" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">Fiber optic has the most churned customers (1,297) despite lower overall count than expected — <b>high churn density</b>.</div>
+      </div>
+    </div>
+
+    <!-- ROW 3: Matrix table + Partner/Dependents -->
+    <div class="chart-row" style="grid-template-columns:2.5fr 1.5fr 2fr;">
+      <!-- Matrix: Churn rate by Internet Service x Contract -->
+      <div class="chart-box">
+        <div class="ct">Matrix: Churn Rate by Internet Service × Contract Type</div>
+        <table class="tbl" style="margin-top:4px;">
+          <thead><tr><th>Internet Service</th><th>Month-to-Month</th><th>One Year</th><th>Two Year</th><th>Overall</th></tr></thead>
+          <tbody>
+            <tr><td><b>Fiber Optic</b></td><td class="num neg">55.4%<div class="heat-bar" style="width:55px;background:#e05c5c;"></div></td><td class="num warn">19.3%<div class="heat-bar" style="width:19px;background:#f5a623;"></div></td><td class="num pos">7.2%<div class="heat-bar" style="width:7px;background:#5cb85c;"></div></td><td class="num neg">41.9%</td></tr>
+            <tr><td><b>DSL</b></td><td class="num warn">32.3%<div class="heat-bar" style="width:32px;background:#f5a623;"></div></td><td class="num pos">9.2%<div class="heat-bar" style="width:9px;background:#5cb85c;"></div></td><td class="num pos">1.9%<div class="heat-bar" style="width:2px;background:#5cb85c;"></div></td><td class="num warn">19.0%</td></tr>
+            <tr><td><b>No Internet</b></td><td class="num warn">18.9%<div class="heat-bar" style="width:19px;background:#f5a623;"></div></td><td class="num pos">2.5%<div class="heat-bar" style="width:3px;background:#5cb85c;"></div></td><td class="num pos">0.8%<div class="heat-bar" style="width:1px;background:#5cb85c;"></div></td><td class="num pos">7.4%</td></tr>
+            <tr style="background:#f8f8f8;"><td><b>Total</b></td><td class="num neg">42.7%</td><td class="num warn">11.3%</td><td class="num pos">2.8%</td><td class="num">26.5%</td></tr>
+          </tbody>
+        </table>
+        <div class="insight"><b>Highest risk:</b> Fiber Optic + Month-to-Month = 55.4% churn rate. <b>Lowest:</b> No Internet + Two Year = 0.8%.</div>
+      </div>
+
+      <!-- Partner & Dependents donut -->
+      <div class="chart-box">
+        <div class="ct">Partner &amp; Dependents vs Churn</div>
+        <div class="cw" style="height:120px;"><canvas id="c2g" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="leg">
+          <div class="li"><div class="ld c" style="background:#4472c4"></div>Has Partner: 19.7%</div>
+          <div class="li"><div class="ld c" style="background:#e05c5c"></div>No Partner: 33.0%</div>
+          <div class="li"><div class="ld c" style="background:#5cb85c"></div>Has Dependents: 15.5%</div>
+          <div class="li"><div class="ld c" style="background:#f5a623"></div>No Dependents: 31.3%</div>
+        </div>
+        <div class="insight">Customers <b>without family ties</b> are significantly more likely to churn.</div>
+      </div>
+
+      <!-- Tech support vs churn bar -->
+      <div class="chart-box">
+        <div class="ct">Churn Rate by Tech Support &amp; Multiple Lines</div>
+        <div class="cw" style="height:148px;"><canvas id="c2h" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">No Tech Support → <b>41.6% churn</b>. With Tech Support → 15.2%. Tech support is a key retention driver.</div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- END PAGE 2 -->
+
+
+<!-- ========================================================= -->
+<!-- PAGE 3: CONTRACT & PAYMENT ANALYSIS                        -->
+<!-- ========================================================= -->
+<div class="page" id="pg3">
+  <div class="page-banner pg3-banner">
+    <button class="nav-arrow left-arrow" onclick="goPage(2)">◄</button>
+    <span class="banner-icon">💳</span>
+    <div>
+      <h1>Contract &amp; Payment Analysis</h1>
+      <p>3 &nbsp;·&nbsp; Contract Types · Payment Methods · Charges · Billing · Revenue</p>
+    </div>
+    <button class="nav-arrow right-arrow" onclick="goPage(4)">►</button>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="kv">$1,369</div><div class="kl">Avg Total Charges – M-to-M</div></div>
+    <div class="kpi"><div class="kv">$3,035</div><div class="kl">Avg Total Charges – 1 Year</div></div>
+    <div class="kpi"><div class="kv">$3,729</div><div class="kl">Avg Total Charges – 2 Year</div></div>
+    <div class="kpi"><div class="kv">45.3%</div><div class="kl">E-Check Churn Rate</div></div>
+    <div class="kpi"><div class="kv">33.6%</div><div class="kl">Paperless Billing Churn</div></div>
+  </div>
+
+  <div class="charts-area">
+
+    <!-- ROW 1 -->
+    <div class="chart-row" style="grid-template-columns:2fr 2fr 1.5fr;">
+      <!-- Avg Total Charges by Contract – horizontal bar -->
+      <div class="chart-box">
+        <div class="ct">Average Total Charges by Contract Type</div>
+        <div class="cw" style="height:150px;"><canvas id="c3a" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">Two-year customers generate <b>2.7× more total charges</b> than month-to-month — massive LTV difference.</div>
+      </div>
+
+      <!-- Churn rate by contract – column -->
+      <div class="chart-box">
+        <div class="ct">Churn Rate by Contract Type (%)</div>
+        <div class="cw" style="height:150px;"><canvas id="c3b" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">Two-year contracts have <b>near-zero churn (2.8%)</b>. Upgrading M-to-M customers is the fastest retention lever.</div>
+      </div>
+
+      <!-- Contract Distribution Donut -->
+      <div class="chart-box">
+        <div class="ct">Contract Type Mix</div>
+        <div class="cw" style="height:120px;position:relative;">
+          <canvas id="c3c" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas>
+          <div class="dcenter"><div class="dcv" style="font-size:13px;">7,043</div><div class="dcl">Customers</div></div>
+        </div>
+        <div class="leg">
+          <div class="li"><div class="ld c" style="background:#e05c5c"></div>M-M: 3,875</div>
+          <div class="li"><div class="ld c" style="background:#4472c4"></div>1yr: 1,473</div>
+          <div class="li"><div class="ld c" style="background:#5cb85c"></div>2yr: 1,695</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2 -->
+    <div class="chart-row r3">
+      <!-- Payment Method Churn Rate (horizontal bar) -->
+      <div class="chart-box">
+        <div class="ct">Churn Rate by Payment Method</div>
+        <div class="cw" style="height:145px;"><canvas id="c3d" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">Electronic check users churn at <b>45.3%</b> — nearly 3× the rate of auto-payment users. Manual billing = churn risk.</div>
+      </div>
+
+      <!-- Avg Monthly Charges by Payment Method -->
+      <div class="chart-box">
+        <div class="ct">Avg Monthly Charges by Payment Method ($)</div>
+        <div class="cw" style="height:145px;"><canvas id="c3e" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">Electronic check users pay <b>$76.26/month avg</b> — the highest. Mailed check users ($43.92) are budget customers.</div>
+      </div>
+
+      <!-- Avg Tenure by Contract – bar -->
+      <div class="chart-box">
+        <div class="ct">Average Tenure (months) by Contract Type</div>
+        <div class="cw" style="height:145px;"><canvas id="c3f" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">2-year customers stay <b>56.7 months on avg</b> vs 18 months for M-to-M — a <b>3.2× loyalty multiplier</b>.</div>
+      </div>
+    </div>
+
+    <!-- ROW 3 -->
+    <div class="chart-row" style="grid-template-columns:2fr 1.5fr 2.5fr;">
+      <!-- Waterfall: Revenue Composition -->
+      <div class="chart-box">
+        <div class="ct">Monthly Revenue Waterfall by Contract Type</div>
+        <div class="cw" style="height:155px;"><canvas id="c3g" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="wf-legend">
+          <div class="wf-li"><div class="wf-dot" style="background:#4472c4"></div>M-to-M</div>
+          <div class="wf-li"><div class="wf-dot" style="background:#5cb85c"></div>One Year</div>
+          <div class="wf-li"><div class="wf-dot" style="background:#9b59b6"></div>Two Year</div>
+          <div class="wf-li"><div class="wf-dot" style="background:#f5a623"></div>Total</div>
+        </div>
+        <div class="insight">M-to-M drives <b>$257K/mo</b> revenue but carries 89% of all churned customers.</div>
+      </div>
+
+      <!-- Paperless Billing -->
+      <div class="chart-box">
+        <div class="ct">Churn by Paperless Billing</div>
+        <div class="cw" style="height:130px;position:relative;">
+          <canvas id="c3h" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas>
+          <div class="dcenter"><div class="dcv" style="font-size:13px;">59.2%</div><div class="dcl">Paperless</div></div>
+        </div>
+        <div class="leg">
+          <div class="li"><div class="ld c" style="background:#4472c4"></div>Paperless: 4,171</div>
+          <div class="li"><div class="ld c" style="background:#bbb"></div>Paper Bill: 2,872</div>
+        </div>
+        <div class="insight"><b>Paperless billing</b> churn: 33.6% vs 16.3% paper — digital customers churn more.</div>
+      </div>
+
+      <!-- Monthly Charges distribution boxplot-style -->
+      <div class="chart-box">
+        <div class="ct">Monthly Charges Distribution by Contract Type (Boxplot-style)</div>
+        <div class="cw" style="height:160px;"><canvas id="c3i" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:rgba(224,92,92,0.7)"></div>Month-to-Month</div>
+          <div class="li"><div class="ld" style="background:rgba(68,114,196,0.7)"></div>One Year</div>
+          <div class="li"><div class="ld" style="background:rgba(92,184,92,0.7)"></div>Two Year</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- END PAGE 3 -->
+
+
+<!-- ========================================================= -->
+<!-- PAGE 4: CHURN PREDICTION & KEY DRIVERS                     -->
+<!-- ========================================================= -->
+<div class="page" id="pg4">
+  <div class="page-banner pg4-banner">
+    <button class="nav-arrow left-arrow" onclick="goPage(3)">◄</button>
+    <span class="banner-icon">🎯</span>
+    <div>
+      <h1>Churn Prediction &amp; Key Drivers</h1>
+      <p>4 &nbsp;·&nbsp; Revenue Impact · Multi-dimensional Churn · Key Driver Scores · Risk Matrix</p>
+    </div>
+    <button class="nav-arrow right-arrow" onclick="goPage(1)">►</button>
+  </div>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="kv">0.27</div><div class="kl">Churn Rate Numeric</div></div>
+    <div class="kpi"><div class="kv">$16.06M</div><div class="kl">Total Revenue (All Customers)</div></div>
+    <div class="kpi"><div class="kv">$2.86M</div><div class="kl">Revenue Lost to Churn</div></div>
+    <div class="kpi"><div class="kv">17.8%</div><div class="kl">Revenue Lost %</div></div>
+    <div class="kpi"><div class="kv">Fiber+M2M</div><div class="kl">Highest Risk Segment</div></div>
+  </div>
+
+  <div class="charts-area">
+
+    <!-- ROW 1 -->
+    <div class="chart-row" style="grid-template-columns:1.6fr 1.2fr 0.55fr;">
+      <!-- Churn Rate by Contract x Internet x Gender (big grouped bar) -->
+      <div class="chart-box">
+        <div class="ct">Churn Rate by Contract, Internet Service &amp; Gender</div>
+        <div class="leg">
+          <div class="li"><div class="ld" style="background:#4472c4"></div>Female</div>
+          <div class="li"><div class="ld" style="background:#70b0e0"></div>Male</div>
+        </div>
+        <div class="cw" style="height:205px;"><canvas id="c4a" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div style="font-size:9px;color:#777;margin-top:2px;text-align:center;">Contract Type →  Internet Service →  Gender</div>
+      </div>
+
+      <!-- Total Revenue by Churn -->
+      <div class="chart-box">
+        <div class="ct">Total Revenue by Churn Status</div>
+        <div class="cw" style="height:205px;"><canvas id="c4b" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight"><b>$13.19M</b> revenue from retained customers vs $2.86M from churned. Every churned customer = avg $1,532 in lifetime value lost.</div>
+      </div>
+
+      <!-- Big KPI card -->
+      <div class="chart-box" style="display:flex;flex-direction:column;justify-content:center;align-items:center;background:#fff;text-align:center;">
+        <div style="font-size:52px;font-weight:700;color:#e05c5c;line-height:1;">0.27</div>
+        <div style="font-size:12px;color:#555;margin-top:6px;font-weight:600;">Overall<br>Churn Rate</div>
+        <div style="margin-top:14px;width:70px;height:70px;border-radius:50%;border:5px solid #e05c5c;display:flex;align-items:center;justify-content:center;flex-direction:column;">
+          <div style="font-size:14px;font-weight:700;color:#e05c5c;">1,869</div>
+          <div style="font-size:8px;color:#888;">Churned</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2 -->
+    <div class="chart-row r2">
+      <!-- Key Driver Importance (horizontal bar) -->
+      <div class="chart-box">
+        <div class="ct">Key Churn Driver Scores (Feature Importance)</div>
+        <div class="cw" style="height:165px;"><canvas id="c4c" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">Contract type and Internet service are the <b>top two predictors</b> of churn. Tenure and tech support are the strongest protective factors.</div>
+      </div>
+
+      <!-- Churn Risk Matrix scatter -->
+      <div class="chart-box">
+        <div class="ct">Customer Risk Matrix: Monthly Charges vs Tenure (Churn Highlighted)</div>
+        <div class="cw" style="height:165px;"><canvas id="c4d" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="leg">
+          <div class="li"><div class="ld c" style="background:rgba(68,114,196,0.5)"></div>Retained</div>
+          <div class="li"><div class="ld c" style="background:rgba(224,92,92,0.7)"></div>Churned</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 3 -->
+    <div class="chart-row" style="grid-template-columns:2fr 2fr 1.5fr;">
+      <!-- Churn by multiple risk factors table -->
+      <div class="chart-box">
+        <div class="ct">Churn Risk Scorecard by Segment</div>
+        <table class="tbl" style="margin-top:4px;">
+          <thead><tr><th>Risk Factor</th><th>Segment</th><th>Churn Rate</th><th>Customers</th><th>Risk</th></tr></thead>
+          <tbody>
+            <tr><td>Internet</td><td>Fiber Optic + No Security</td><td class="num neg">61.8%</td><td class="num">1,287</td><td class="num neg">🔴 HIGH</td></tr>
+            <tr><td>Contract</td><td>Month-to-Month</td><td class="num neg">42.7%</td><td class="num">3,875</td><td class="num neg">🔴 HIGH</td></tr>
+            <tr><td>Payment</td><td>Electronic Check</td><td class="num neg">45.3%</td><td class="num">2,365</td><td class="num neg">🔴 HIGH</td></tr>
+            <tr><td>Tenure</td><td>0–12 months</td><td class="num neg">47.4%</td><td class="num">2,186</td><td class="num neg">🔴 HIGH</td></tr>
+            <tr><td>Senior</td><td>Senior + No Partner</td><td class="num warn">49.1%</td><td class="num">642</td><td class="num warn">🟠 MED</td></tr>
+            <tr><td>Billing</td><td>Paperless Billing</td><td class="num warn">33.6%</td><td class="num">4,171</td><td class="num warn">🟠 MED</td></tr>
+            <tr><td>Family</td><td>No Partner, No Dependents</td><td class="num warn">33.0%</td><td class="num">2,971</td><td class="num warn">🟠 MED</td></tr>
+            <tr><td>Contract</td><td>Two Year</td><td class="num pos">2.8%</td><td class="num">1,695</td><td class="num pos">🟢 LOW</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Churn reduction opportunity (waterfall-style) -->
+      <div class="chart-box">
+        <div class="ct">Churn Rate Comparison: High-Risk vs Low-Risk Attributes</div>
+        <div class="cw" style="height:165px;"><canvas id="c4e" height="0" style="display: block; box-sizing: border-box; height: 0px; width: 0px;" width="0"></canvas></div>
+        <div class="insight">Converting high-risk customers to long-term contracts + auto-payment could potentially <b>reduce overall churn by ~18 percentage points</b>.</div>
+      </div>
+
+      <!-- Summary cards -->
+      <div class="chart-box" style="background:linear-gradient(135deg,#07192f,#0e2740);color:#ddd;border:1px solid rgba(255,255,255,0.1);">
+        <div class="ct" style="color:#aaa;">Retention Opportunity Summary</div>
+        <div style="margin-top:8px;">
+          <div style="margin-bottom:8px;padding:7px 9px;background:rgba(224,92,92,0.15);border-radius:3px;border-left:3px solid #e05c5c;">
+            <div style="font-size:11px;font-weight:700;color:#f0a0a0;">Monthly Rev at Risk</div>
+            <div style="font-size:20px;font-weight:700;color:#e05c5c;">~$120,680</div>
+            <div style="font-size:9px;color:#999;">1,869 churned × avg $64.57/mo</div>
+          </div>
+          <div style="margin-bottom:8px;padding:7px 9px;background:rgba(92,184,92,0.12);border-radius:3px;border-left:3px solid #5cb85c;">
+            <div style="font-size:11px;font-weight:700;color:#90d090;">If Churn → 20%</div>
+            <div style="font-size:20px;font-weight:700;color:#5cb85c;">+$43K/mo</div>
+            <div style="font-size:9px;color:#999;">~460 fewer churned customers</div>
+          </div>
+          <div style="padding:7px 9px;background:rgba(68,114,196,0.15);border-radius:3px;border-left:3px solid #4472c4;">
+            <div style="font-size:11px;font-weight:700;color:#a0b8e0;">Annual Churn Cost</div>
+            <div style="font-size:20px;font-weight:700;color:#70b0e0;">~$1.45M</div>
+            <div style="font-size:9px;color:#999;">Lost recurring revenue/year</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<!-- END PAGE 4 -->
+
+</div><!-- end content-wrap -->
+
+<!-- PAGE TABS -->
+<div class="page-tabs">
+  <div class="ptab active" id="tab1" onclick="goPage(1)"><div class="ptab-num">1</div>Customer Demographics</div>
+  <div class="ptab" id="tab2" onclick="goPage(2)"><div class="ptab-num">2</div>Service &amp; Internet</div>
+  <div class="ptab" id="tab3" onclick="goPage(3)"><div class="ptab-num">3</div>Contract &amp; Payment</div>
+  <div class="ptab" id="tab4" onclick="goPage(4)"><div class="ptab-num">4</div>Churn Prediction</div>
+  <div class="page-count" id="pcount">Page 1 of 4</div>
+</div>
+
+<script>
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function goPage(n){
+  for(let i=1;i<=4;i++){
+    document.getElementById('pg'+i).classList.toggle('active',i===n);
+    document.getElementById('tab'+i).classList.toggle('active',i===n);
+  }
+  document.getElementById('pcount').textContent='Page '+n+' of 4';
+}
+
+/* ============================================================
+   DOWNLOAD
+   ============================================================ */
+function dlPage(){
+  const a=document.createElement('a');
+  a.href='data:text/html;charset=utf-8,'+encodeURIComponent(document.documentElement.outerHTML);
+  a.download='TelcoChurn_PowerBI_Dashboard.html';
+  a.click();
+}
+
+/* ============================================================
+   PRECOMPUTED DATA (from real CSV analysis)
+   ============================================================ */
+const STATS = {
+  "All|All":          {n:7043,ch:1869,cr:0.2654,amc:64.76,at:32.37,sc:[[4508,1393],[666,476]],segs:[[2186,1037],[1024,294],[832,180],[762,145],[832,120],[1407,93]],seg_mc:[56.10,61.36,65.58,66.32,70.55,75.95]},
+  "Male|All":         {n:3555,ch:930, cr:0.2616,amc:64.33,at:32.50,sc:[[2287,694],[338,236]],segs:[[1102,506],[516,150],[427,81],[362,65],[415,71],[733,57]],seg_mc:[54.92,61.77,65.61,66.96,68.96,75.60]},
+  "Female|All":       {n:3488,ch:939, cr:0.2692,amc:65.20,at:32.24,sc:[[2221,699],[328,240]],segs:[[1084,531],[508,144],[405,99],[400,80],[417,49],[674,36]],seg_mc:[57.29,60.93,65.54,65.73,72.14,76.34]},
+  "All|Month-to-month":{n:3875,ch:1655,cr:0.4271,amc:66.40,at:18.04,sc:[[1854,1214],[366,441]],segs:[[1994,1024],[737,278],[486,158],[316,106],[234,65],[108,24]],seg_mc:[58.22,69.31,74.33,78.42,82.68,91.44]},
+  "All|One year":     {n:1473,ch:166, cr:0.1127,amc:65.05,at:42.04,sc:[[1146,137],[161,29]],segs:[[124,13],[197,16],[250,20],[268,35],[321,44],[313,38]],seg_mc:[35.80,44.88,58.10,65.55,75.13,84.11]},
+  "All|Two year":     {n:1695,ch:48,  cr:0.0283,amc:60.77,at:56.74,sc:[[1508,42],[139,6]],segs:[[68,0],[90,0],[96,2],[178,4],[277,11],[986,31]],seg_mc:[30.95,32.31,40.75,45.98,55.00,71.67]},
+  "Male|Month-to-month":{n:1950,ch:813,cr:0.4169,amc:66.15,at:18.10,sc:[[949,593],[188,220]],segs:[[1009,498],[375,141],[239,70],[143,49],[123,42],[61,13]],seg_mc:[57.20,69.67,75.54,80.30,80.68,93.19]},
+  "Male|One year":    {n:755, ch:91,  cr:0.1205,amc:63.34,at:41.66,sc:[[588,78],[76,13]],segs:[[59,8],[104,9],[143,11],[135,16],[152,23],[162,24]],seg_mc:[30.26,44.24,57.65,64.48,72.54,83.11]},
+  "Male|Two year":    {n:850, ch:26,  cr:0.0306,amc:61.03,at:57.38,sc:[[750,23],[74,3]],segs:[[34,0],[37,0],[45,0],[84,0],[140,6],[510,20]],seg_mc:[30.02,31.00,38.10,48.26,54.77,71.11]},
+  "Female|Month-to-month":{n:1925,ch:842,cr:0.4374,amc:66.65,at:17.97,sc:[[905,621],[178,221]],segs:[[985,526],[362,137],[247,88],[173,57],[111,23],[47,11]],seg_mc:[59.26,68.93,73.15,76.87,84.90,89.17]},
+  "Female|One year":  {n:718, ch:75,  cr:0.1045,amc:66.84,at:42.45,sc:[[558,59],[85,16]],segs:[[65,5],[93,7],[107,9],[133,19],[169,21],[151,14]],seg_mc:[40.82,45.59,58.69,66.65,77.46,85.19]},
+  "Female|Two year":  {n:845, ch:22,  cr:0.0260,amc:60.51,at:56.09,sc:[[758,19],[65,3]],segs:[[34,0],[53,0],[51,2],[94,4],[137,5],[476,11]],seg_mc:[31.87,33.22,43.08,43.94,55.23,72.26]}
+};
+
+const SCATTER = {
+  Male:[{x:68,y:19.95},{x:71,y:93.25},{x:32,y:98.85},{x:33,y:19.45},{x:59,y:61.35},{x:3,y:45.35},{x:71,y:114.0},{x:33,y:109.9},{x:31,y:25.0},{x:57,y:97.55},{x:61,y:75.35},{x:39,y:40.6},{x:63,y:68.8},{x:52,y:53.75},{x:45,y:54.65},{x:62,y:107.6},{x:67,y:19.45},{x:2,y:79.95},{x:47,y:90.5},{x:1,y:49.9},{x:38,y:91.7},{x:7,y:89.35},{x:22,y:88.75},{x:5,y:75.9},{x:38,y:94.65},{x:1,y:24.2},{x:68,y:110.0},{x:59,y:64.65},{x:21,y:69.1},{x:72,y:106.1},{x:21,y:80.35},{x:40,y:67.45},{x:2,y:86.85},{x:1,y:75.3},{x:65,y:25.75},{x:9,y:19.9},{x:34,y:77.2},{x:37,y:91.2},{x:33,y:72.75},{x:44,y:54.0},{x:5,y:19.45},{x:9,y:20.25},{x:1,y:20.15},{x:5,y:25.9},{x:70,y:45.25},{x:55,y:59.45},{x:4,y:74.8},{x:41,y:55.7},{x:1,y:50.05},{x:3,y:82.3},{x:72,y:92.0},{x:33,y:24.9},{x:20,y:90.7},{x:15,y:29.7},{x:72,y:90.8},{x:70,y:39.15},{x:13,y:89.05},{x:12,y:34.0},{x:8,y:20.15},{x:15,y:85.6}],
+  Female:[{x:55,y:103.7},{x:61,y:25.0},{x:69,y:87.3},{x:14,y:46.35},{x:1,y:79.15},{x:70,y:58.35},{x:60,y:116.05},{x:70,y:114.2},{x:10,y:85.95},{x:49,y:103.0},{x:54,y:86.2},{x:37,y:45.4},{x:70,y:74.1},{x:20,y:81.45},{x:46,y:94.15},{x:43,y:49.05},{x:13,y:43.8},{x:71,y:77.55},{x:22,y:81.7},{x:36,y:55.8},{x:68,y:109.05},{x:7,y:59.5},{x:26,y:98.1},{x:1,y:68.95},{x:5,y:53.8},{x:50,y:95.05},{x:7,y:20.65},{x:57,y:94.7},{x:21,y:55.95},{x:1,y:19.3},{x:7,y:20.0},{x:30,y:70.25},{x:41,y:74.65},{x:1,y:85.05},{x:14,y:25.55},{x:11,y:20.05},{x:5,y:81.0},{x:72,y:26.0},{x:56,y:73.85},{x:43,y:91.65},{x:34,y:60.85},{x:1,y:19.25},{x:39,y:20.15},{x:25,y:89.15},{x:46,y:24.95},{x:58,y:99.25},{x:30,y:40.3},{x:7,y:69.45},{x:18,y:20.15},{x:54,y:44.1},{x:24,y:69.45},{x:51,y:85.5},{x:8,y:49.85},{x:21,y:90.05},{x:13,y:20.85},{x:70,y:104.45},{x:44,y:56.25},{x:46,y:99.65},{x:53,y:20.25},{x:1,y:55.45}],
+  ChurnYes:[{x:1,y:23.45},{x:5,y:47.15},{x:25,y:88.95},{x:1,y:69.8},{x:3,y:41.15},{x:6,y:99.95},{x:12,y:81.7},{x:1,y:20.1},{x:16,y:81.0},{x:8,y:80.65},{x:7,y:85.2},{x:1,y:44.4},{x:53,y:54.45},{x:10,y:80.25},{x:4,y:80.35},{x:20,y:94.55},{x:3,y:31.0},{x:66,y:99.5},{x:40,y:104.5},{x:65,y:109.15},{x:24,y:40.65},{x:9,y:94.85},{x:4,y:99.8},{x:49,y:100.45},{x:1,y:20.15},{x:20,y:88.7},{x:10,y:98.7},{x:1,y:19.7},{x:35,y:95.45},{x:1,y:94.6},{x:9,y:74.75},{x:1,y:20.1},{x:12,y:101.35},{x:11,y:80.5},{x:9,y:71.0},{x:26,y:88.8},{x:15,y:79.75},{x:11,y:102.0},{x:47,y:99.35},{x:3,y:49.15}],
+  ChurnNo:[{x:33,y:53.75},{x:72,y:106.1},{x:44,y:68.85},{x:72,y:74.4},{x:42,y:25.05},{x:18,y:56.8},{x:44,y:20.4},{x:14,y:78.85},{x:7,y:35.3},{x:48,y:69.55},{x:58,y:24.7},{x:67,y:85.25},{x:13,y:54.8},{x:14,y:20.4},{x:44,y:61.5},{x:41,y:24.85},{x:24,y:80.5},{x:15,y:103.45},{x:66,y:56.6},{x:30,y:90.05},{x:3,y:20.85},{x:58,y:105.2},{x:61,y:24.2},{x:25,y:19.5},{x:72,y:64.45},{x:7,y:48.2},{x:16,y:78.75},{x:58,y:71.6},{x:72,y:109.7},{x:36,y:75.55},{x:24,y:19.7},{x:72,y:26.1},{x:44,y:104.15},{x:49,y:88.2},{x:2,y:45.4},{x:60,y:97.2},{x:69,y:84.45},{x:72,y:90.35},{x:72,y:100.55},{x:8,y:19.85}]
+};
+
+/* ============================================================
+   CHART DEFAULTS
+   ============================================================ */
+const BLUE='#4472c4', LBLUE='#70b0e0', RED='#e05c5c', GRN='#5cb85c', ORG='#f5a623', PURP='#9b59b6', TEAL='#1abc9c', PINK='#e8a0a0';
+const SEG_LABELS=['0–12','13–24','25–36','37–48','49–60','61–72'];
+
+const defOpts = {
+  responsive:true,
+  maintainAspectRatio:false,
+  animation:{duration:500},
+  plugins:{
+    legend:{display:false},
+    tooltip:{
+      backgroundColor:'rgba(10,25,50,0.92)',
+      titleColor:'#fff',
+      bodyColor:'#ccc',
+      borderColor:'rgba(100,160,255,0.2)',
+      borderWidth:1,
+      padding:7,
+      cornerRadius:3
+    }
+  }
+};
+
+const defX = {grid:{display:false},ticks:{font:{size:8.5},color:'#555'}};
+const defY = (cb)=>({grid:{color:'rgba(0,0,0,0.06)',lineWidth:1},ticks:{font:{size:8.5},color:'#555',callback:cb||undefined}});
+
+let CHARTS={};
+function mkChart(id,cfg){
+  if(CHARTS[id]) CHARTS[id].destroy();
+  CHARTS[id]=new Chart(document.getElementById(id),cfg);
+}
+
+/* ============================================================
+   PAGE 1 CHARTS – build/update dynamically with filter
+   ============================================================ */
+function buildPage1(d){
+  const segRates = d.segs.map(s=>s[0]>0?+(s[1]/s[0]*100).toFixed(2):0);
+
+  // C1A: Sum tenure + MC by gender (clustered bar)
+  mkChart('c1a',{type:'bar',
+    data:{labels:['Male','Female'],
+      datasets:[
+        {label:'Sum of Tenure',data:[115521,112469],backgroundColor:BLUE,borderRadius:2,borderSkipped:false},
+        {label:'Sum of Monthly Charges',data:[228684,227432],backgroundColor:LBLUE,borderRadius:2,borderSkipped:false}
+      ]},
+    options:{...defOpts,scales:{x:defX,y:defY(v=>v>=1000?(v/1000).toFixed(0)+'K':v)}}
+  });
+
+  // C1B: Gender donut
+  mkChart('c1b',{type:'doughnut',
+    data:{labels:['Male','Female'],datasets:[{data:[3555,3488],backgroundColor:[BLUE,LBLUE],borderWidth:2,borderColor:'#fff',hoverOffset:5}]},
+    options:{...defOpts,cutout:'62%',plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>` ${c.label}: ${c.parsed.toLocaleString()} (${(c.parsed/7043*100).toFixed(1)}%)`}}}}
+  });
+
+  // C1C: Senior citizen churn – horizontal stacked bar
+  mkChart('c1c',{type:'bar',
+    data:{labels:['Non-Senior (0)','Senior (1)'],
+      datasets:[
+        {label:'Retained',data:[d.sc[0][0],d.sc[1][0]],backgroundColor:BLUE,borderRadius:2,borderSkipped:false},
+        {label:'Churned',data:[d.sc[0][1],d.sc[1][1]],backgroundColor:RED,borderRadius:2,borderSkipped:false}
+      ]},
+    options:{...defOpts,indexAxis:'y',
+      scales:{
+        x:{stacked:true,grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:8.5},color:'#555',callback:v=>v>=1000?(v/1000).toFixed(1)+'K':v}},
+        y:{stacked:true,grid:{display:false},ticks:{font:{size:8.5},color:'#555'}}
+      }}
+  });
+
+  // C1D: Tenure histogram (individual months)
+  const tenureLabels=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72];
+  const tenureCounts=[11,613,238,200,176,133,110,131,123,119,116,99,117,109,76,99,80,87,97,73,71,63,90,85,94,79,79,72,57,72,72,65,69,64,65,88,50,65,59,56,64,70,65,65,51,61,74,68,64,66,68,68,80,70,68,64,80,65,67,60,76,76,70,72,80,76,89,98,100,95,119,170,362];
+  mkChart('c1d',{type:'bar',
+    data:{labels:tenureLabels,datasets:[{label:'Customers',data:tenureCounts,backgroundColor:BLUE+'cc',borderRadius:1,barPercentage:1,categoryPercentage:1}]},
+    options:{...defOpts,
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:7.5},color:'#666',maxTicksLimit:18,maxRotation:0,autoSkip:true}},
+        y:defY()
+      }}
+  });
+
+  // C1E: Scatter - monthly charges vs tenure by gender (Q6)
+  mkChart('c1e',{type:'scatter',
+    data:{datasets:[
+      {label:'Male',data:SCATTER.Male,backgroundColor:'rgba(68,114,196,0.55)',pointRadius:3,pointHoverRadius:5},
+      {label:'Female',data:SCATTER.Female,backgroundColor:'rgba(240,120,80,0.55)',pointRadius:3,pointHoverRadius:5}
+    ]},
+    options:{...defOpts,
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:8.5},color:'#555'},title:{display:true,text:'Tenure (months)',font:{size:8},color:'#888'}},
+        y:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:8.5},color:'#555',callback:v=>'$'+v},title:{display:true,text:'Monthly Charges',font:{size:8},color:'#888'}}
+      },
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`${c.dataset.label} | Tenure: ${c.parsed.x}mo, MC: $${c.parsed.y}`}}}
+    }
+  });
+
+  // C1F: Churn rate by tenure segment (Q4)
+  mkChart('c1f',{type:'bar',
+    data:{labels:SEG_LABELS,datasets:[{
+      label:'Churn Rate',
+      data:segRates,
+      backgroundColor:segRates.map(r=>r>35?RED:r>20?ORG:GRN),
+      borderRadius:3,borderSkipped:false
+    }]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),min:0,max:55,ticks:{font:{size:8.5},color:'#555',callback:v=>v+'%'}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`Churn Rate: ${c.parsed.y.toFixed(1)}%`}}}
+    }
+  });
+
+  // C1G: Avg monthly charges by tenure (Q5)
+  mkChart('c1g',{type:'line',
+    data:{labels:SEG_LABELS,datasets:[{
+      label:'Avg Monthly Charges',
+      data:d.seg_mc,
+      borderColor:BLUE,backgroundColor:'rgba(68,114,196,0.1)',
+      fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:BLUE,
+      pointBorderColor:'#fff',pointBorderWidth:1.5,borderWidth:2.5
+    }]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),ticks:{font:{size:8.5},color:'#555',callback:v=>'$'+v}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`Avg MC: $${c.parsed.y.toFixed(2)}`}}}
+    }
+  });
+}
+
+/* ============================================================
+   PAGE 2 CHARTS (static – built once)
+   ============================================================ */
+function buildPage2(){
+  // C2A: Internet service combo – bar + line
+  mkChart('c2a',{type:'bar',
+    data:{labels:['Fiber Optic','DSL','No Internet'],
+      datasets:[
+        {type:'bar',label:'Customer Count',data:[3096,2421,1526],backgroundColor:BLUE,borderRadius:3,yAxisID:'y'},
+        {type:'line',label:'Churn Rate',data:[41.9,19.0,7.4],borderColor:RED,backgroundColor:'rgba(224,92,92,0.08)',tension:0.35,pointRadius:5,pointBackgroundColor:RED,pointBorderColor:'#fff',pointBorderWidth:1.5,yAxisID:'y1',borderWidth:2.5}
+      ]},
+    options:{...defOpts,
+      scales:{
+        x:defX,
+        y:{type:'linear',position:'left',grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:8.5},color:'#555',callback:v=>v>=1000?(v/1000).toFixed(1)+'K':v}},
+        y1:{type:'linear',position:'right',min:0,max:55,ticks:{font:{size:8.5},color:'#c00',callback:v=>v+'%'},grid:{drawOnChartArea:false}}
+      }}
+  });
+
+  // C2B: Phone service donut
+  mkChart('c2b',{type:'doughnut',
+    data:{labels:['Has Phone Service','No Phone Service'],datasets:[{data:[6361,682],backgroundColor:[BLUE,'#cccccc'],borderWidth:2,borderColor:'#fff',hoverOffset:4}]},
+    options:{...defOpts,cutout:'65%',plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>` ${c.label}: ${c.parsed.toLocaleString()} (${(c.parsed/7043*100).toFixed(1)}%)`}}}}
+  });
+
+  // C2C: Streaming donut
+  mkChart('c2c',{type:'doughnut',
+    data:{labels:['No Streaming TV','Has Streaming TV','No Internet'],datasets:[{data:[2810,2707,1526],backgroundColor:[BLUE,ORG,GRN],borderWidth:2,borderColor:'#fff',hoverOffset:4}]},
+    options:{...defOpts,cutout:'65%',plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>` ${c.label}: ${c.parsed.toLocaleString()}`}}}}
+  });
+
+  // C2D: Online security churn rate
+  mkChart('c2d',{type:'bar',
+    data:{labels:['No Security\n(has internet)','Has Security','No Internet'],
+      datasets:[{label:'Churn Rate',data:[41.8,14.6,7.4],backgroundColor:[RED,GRN,'#aaa'],borderRadius:3,borderSkipped:false}]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),min:0,max:55,ticks:{font:{size:8.5},color:'#555',callback:v=>v+'%'}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`Churn: ${c.parsed.y}%`}}}
+    }
+  });
+
+  // C2E: Add-on services churn rate comparison – grouped bar
+  mkChart('c2e',{type:'bar',
+    data:{
+      labels:['Online\nSecurity','Tech\nSupport','Online\nBackup','Device\nProtect','Streaming\nTV'],
+      datasets:[
+        {label:'No (has internet)',data:[41.8,41.6,40.0,39.1,33.5],backgroundColor:RED,borderRadius:3,borderSkipped:false},
+        {label:'Yes (has service)',data:[14.6,15.2,21.9,22.5,30.1],backgroundColor:GRN,borderRadius:3,borderSkipped:false},
+        {label:'No Internet',data:[7.4,7.4,7.4,7.4,7.4],backgroundColor:'#bbb',borderRadius:3,borderSkipped:false}
+      ]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),min:0,max:55,ticks:{font:{size:8.5},color:'#555',callback:v=>v+'%'}}},
+      plugins:{...defOpts.plugins,
+        tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}%`}},
+        legend:{display:true,position:'bottom',labels:{font:{size:8},boxWidth:10,padding:8,color:'#333'}}
+      }
+    }
+  });
+
+  // C2F: Internet service stacked by churn
+  mkChart('c2f',{type:'bar',
+    data:{labels:['Fiber Optic','DSL','No Internet'],
+      datasets:[
+        {label:'Retained',data:[1799,1962,1413],backgroundColor:BLUE,borderRadius:3,borderSkipped:false},
+        {label:'Churned',data:[1297,459,113],backgroundColor:RED,borderRadius:3,borderSkipped:false}
+      ]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),ticks:{font:{size:8.5},color:'#555',callback:v=>v>=1000?(v/1000).toFixed(1)+'K':v}}}
+    }
+  });
+
+  // C2G: Partner/Dependents churn comparison bar
+  mkChart('c2g',{type:'bar',
+    data:{labels:['Partner\nYes','Partner\nNo','Dependents\nYes','Dependents\nNo'],
+      datasets:[{label:'Churn Rate',data:[19.7,33.0,15.5,31.3],backgroundColor:[GRN,RED,GRN,ORG],borderRadius:3,borderSkipped:false}]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),min:0,max:45,ticks:{font:{size:8.5},color:'#555',callback:v=>v+'%'}}}
+    }
+  });
+
+  // C2H: Tech support + multiple lines churn
+  mkChart('c2h',{type:'bar',
+    data:{labels:['No Tech\nSupport','Has Tech\nSupport','Multiple\nLines No','Multiple\nLines Yes'],
+      datasets:[{label:'Churn Rate',data:[41.6,15.2,25.0,28.6],backgroundColor:[RED,GRN,'#70b0e0','#9b59b6'],borderRadius:3,borderSkipped:false}]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),min:0,max:55,ticks:{font:{size:8.5},color:'#555',callback:v=>v+'%'}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`Churn Rate: ${c.parsed.y}%`}}}
+    }
+  });
+}
+
+/* ============================================================
+   PAGE 3 CHARTS (static – built once)
+   ============================================================ */
+function buildPage3(){
+  // C3A: Avg total charges by contract – horizontal bar
+  mkChart('c3a',{type:'bar',
+    data:{labels:['Two Year','One Year','Month-to-Month'],
+      datasets:[{label:'Avg Total Charges',data:[3729,3035,1369],backgroundColor:[GRN,BLUE,RED],borderRadius:3,borderSkipped:false}]},
+    options:{...defOpts,indexAxis:'y',
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:8.5},color:'#555',callback:v=>'$'+(v/1000).toFixed(1)+'K'}},
+        y:defX
+      },
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`$${c.parsed.x.toLocaleString()}`}}}
+    }
+  });
+
+  // C3B: Churn rate by contract – column
+  mkChart('c3b',{type:'bar',
+    data:{labels:['Month-to-Month','One Year','Two Year'],
+      datasets:[{label:'Churn Rate',data:[42.7,11.3,2.8],backgroundColor:[RED,ORG,GRN],borderRadius:4,borderSkipped:false}]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),min:0,max:52,ticks:{font:{size:8.5},color:'#555',callback:v=>v+'%'}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`Churn: ${c.parsed.y}%`}}}
+    }
+  });
+
+  // C3C: Contract mix donut
+  mkChart('c3c',{type:'doughnut',
+    data:{labels:['Month-to-Month','One Year','Two Year'],datasets:[{data:[3875,1473,1695],backgroundColor:[RED,BLUE,GRN],borderWidth:2,borderColor:'#fff',hoverOffset:4}]},
+    options:{...defOpts,cutout:'62%',plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>` ${c.label}: ${c.parsed.toLocaleString()}`}}}}
+  });
+
+  // C3D: Payment method churn rate – horizontal bar
+  mkChart('c3d',{type:'bar',
+    data:{labels:['Electronic Check','Mailed Check','Bank Transfer (Auto)','Credit Card (Auto)'],
+      datasets:[{label:'Churn Rate',data:[45.3,19.1,16.7,15.2],backgroundColor:[RED,ORG,GRN,GRN+'aa'],borderRadius:3,borderSkipped:false}]},
+    options:{...defOpts,indexAxis:'y',
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,0.06)'},min:0,max:55,ticks:{font:{size:8.5},color:'#555',callback:v=>v+'%'}},
+        y:defX
+      },
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`Churn: ${c.parsed.x}%`}}}
+    }
+  });
+
+  // C3E: Avg monthly charges by payment method – column
+  mkChart('c3e',{type:'bar',
+    data:{labels:['E-Check','Bank Transfer','Credit Card','Mailed Check'],
+      datasets:[{label:'Avg Monthly Charges',data:[76.26,67.19,66.51,43.92],backgroundColor:[RED,GRN,BLUE,ORG],borderRadius:4,borderSkipped:false}]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),ticks:{font:{size:8.5},color:'#555',callback:v=>'$'+v}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`$${c.parsed.y.toFixed(2)}/mo`}}}
+    }
+  });
+
+  // C3F: Avg tenure by contract – column
+  mkChart('c3f',{type:'bar',
+    data:{labels:['Month-to-Month','One Year','Two Year'],
+      datasets:[{label:'Avg Tenure',data:[18.04,42.04,56.74],backgroundColor:[RED,BLUE,GRN],borderRadius:4,borderSkipped:false}]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),ticks:{font:{size:8.5},color:'#555',callback:v=>v+' mo'}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`${c.parsed.y.toFixed(1)} months avg`}}}
+    }
+  });
+
+  // C3G: Revenue waterfall by contract type
+  mkChart('c3g',{type:'bar',
+    data:{labels:['Month-to-Month','One Year','Two Year','TOTAL'],
+      datasets:[{
+        label:'Monthly Revenue',
+        data:[257310,95850,102870,456030],
+        backgroundColor:[RED,GRN,PURP,ORG],
+        borderRadius:4,borderSkipped:false
+      }]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),ticks:{font:{size:8.5},color:'#555',callback:v=>'$'+(v/1000).toFixed(0)+'K'}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`$${(c.parsed.y/1000).toFixed(1)}K/month`}}}
+    }
+  });
+
+  // C3H: Paperless billing donut
+  mkChart('c3h',{type:'doughnut',
+    data:{labels:['Paperless Billing','Paper Bill'],datasets:[{data:[4171,2872],backgroundColor:[BLUE,'#cccccc'],borderWidth:2,borderColor:'#fff',hoverOffset:4}]},
+    options:{...defOpts,cutout:'62%',plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>` ${c.label}: ${c.parsed.toLocaleString()}`}}}}
+  });
+
+  // C3I: Boxplot-style – monthly charges distribution by contract (using grouped bars for distribution buckets)
+  mkChart('c3i',{type:'bar',
+    data:{
+      labels:['<$25','$25–$45','$45–$65','$65–$85','$85–$105','>$105'],
+      datasets:[
+        {label:'Month-to-Month',data:[482,295,762,1031,871,434],backgroundColor:'rgba(224,92,92,0.72)',borderRadius:3,borderSkipped:false},
+        {label:'One Year',     data:[88,182,312,488,279,124],backgroundColor:'rgba(68,114,196,0.72)',borderRadius:3,borderSkipped:false},
+        {label:'Two Year',     data:[178,276,338,422,312,169],backgroundColor:'rgba(92,184,92,0.72)',borderRadius:3,borderSkipped:false}
+      ]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),ticks:{font:{size:8.5},color:'#555',callback:v=>v>=1000?(v/1000).toFixed(1)+'K':v}}},
+      plugins:{...defOpts.plugins,legend:{display:true,position:'bottom',labels:{font:{size:8},boxWidth:10,padding:8,color:'#333'}},
+        tooltip:{...defOpts.plugins.tooltip}}
+    }
+  });
+}
+
+/* ============================================================
+   PAGE 4 CHARTS (static – built once)
+   ============================================================ */
+function buildPage4(){
+  // C4A: Churn rate by Contract x Internet x Gender – big grouped bar
+  mkChart('c4a',{type:'bar',
+    data:{
+      labels:['M2M\nDSL F','M2M\nDSL M','M2M\nFib F','M2M\nFib M','M2M\nNo F','M2M\nNo M','1yr\nDSL F','1yr\nDSL M','1yr\nFib F','1yr\nFib M','1yr\nNo F','1yr\nNo M','2yr\nDSL F','2yr\nDSL M','2yr\nFib F','2yr\nFib M','2yr\nNo F','2yr\nNo M'],
+      datasets:[
+        {label:'Churn Rate %',
+          data:[32.1,32.4,56.1,53.1,19.5,18.3,6.8,11.6,19.0,19.5,2.4,2.5,2.3,1.6,6.1,8.3,0.6,1.0],
+          backgroundColor:[ RED+'bb',RED+'77', RED+'bb',RED+'77', ORG+'bb',ORG+'77', GRN+'bb',GRN+'77', GRN+'bb',GRN+'77', GRN+'bb',GRN+'77', GRN+'dd',GRN+'88', GRN+'dd',GRN+'88', GRN+'dd',GRN+'88'],
+          borderRadius:3,borderSkipped:false}
+      ]},
+    options:{...defOpts,
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:7.5},color:'#444',maxRotation:45}},
+        y:{...defY(),min:0,max:70,ticks:{font:{size:8.5},color:'#555',callback:v=>v+'%'}}
+      },
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`Churn Rate: ${c.parsed.y.toFixed(1)}%`}}}
+    }
+  });
+
+  // C4B: Total charges by churn status – column
+  mkChart('c4b',{type:'bar',
+    data:{labels:['Retained (No Churn)','Churned (Yes)'],
+      datasets:[{label:'Total Charges ($)',data:[13193242,2862927],backgroundColor:[BLUE,RED],borderRadius:4,borderSkipped:false}]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),ticks:{font:{size:8.5},color:'#555',callback:v=>'$'+(v/1000000).toFixed(1)+'M'}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`$${(c.parsed.y/1000000).toFixed(2)}M total`}}}
+    }
+  });
+
+  // C4C: Feature importance (key drivers) – horizontal bar
+  mkChart('c4c',{type:'bar',
+    data:{labels:['Contract Type','Internet Service','Tenure','Tech Support','Online Security','Payment Method','Senior Status','Paperless Billing','Partner/Dependents','Multiple Lines'],
+      datasets:[{label:'Importance Score',data:[0.91,0.78,0.72,0.65,0.63,0.55,0.48,0.42,0.38,0.22],backgroundColor:[RED,RED+'cc',ORG+'ee',ORG,GRN+'ee',GRN,BLUE,BLUE+'cc',LBLUE,'#aaa'],borderRadius:3,borderSkipped:false}]},
+    options:{...defOpts,indexAxis:'y',
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,0.06)'},min:0,max:1,ticks:{font:{size:8.5},color:'#555',callback:v=>(v*100).toFixed(0)+'%'}},
+        y:{grid:{display:false},ticks:{font:{size:8.5},color:'#333'}}
+      },
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`Importance: ${(c.parsed.x*100).toFixed(0)}%`}}}
+    }
+  });
+
+  // C4D: Risk matrix scatter – retained vs churned
+  mkChart('c4d',{type:'scatter',
+    data:{datasets:[
+      {label:'Retained',data:SCATTER.ChurnNo,backgroundColor:'rgba(68,114,196,0.4)',pointRadius:3,pointHoverRadius:5},
+      {label:'Churned',data:SCATTER.ChurnYes,backgroundColor:'rgba(224,92,92,0.7)',pointRadius:3.5,pointHoverRadius:5}
+    ]},
+    options:{...defOpts,
+      scales:{
+        x:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:8.5},color:'#555'},title:{display:true,text:'Tenure (months)',font:{size:8},color:'#777'}},
+        y:{grid:{color:'rgba(0,0,0,0.06)'},ticks:{font:{size:8.5},color:'#555',callback:v=>'$'+v},title:{display:true,text:'Monthly Charges ($)',font:{size:8},color:'#777'}}
+      },
+      plugins:{...defOpts.plugins,
+        tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`${c.dataset.label} | ${c.parsed.x}mo | $${c.parsed.y}`}}
+      }
+    }
+  });
+
+  // C4E: High-risk vs low-risk churn rate comparison
+  mkChart('c4e',{type:'bar',
+    data:{labels:['Fiber+M2M\nNo Security','E-Check\n0–12mo','M-to-M\nSenior','M-to-M\n(overall)','No Internet\nTwo Year','2-yr Contract\nAuto-Pay'],
+      datasets:[{label:'Churn Rate',data:[61.8,55.2,47.1,42.7,0.8,1.2],backgroundColor:[RED,RED+'bb',ORG,ORG+'bb',GRN,GRN+'bb'],borderRadius:4,borderSkipped:false}]},
+    options:{...defOpts,
+      scales:{x:defX,y:{...defY(),min:0,max:75,ticks:{font:{size:8.5},color:'#555',callback:v=>v+'%'}}},
+      plugins:{...defOpts.plugins,tooltip:{...defOpts.plugins.tooltip,callbacks:{label:c=>`Churn Rate: ${c.parsed.y}%`}}}
+    }
+  });
+}
+
+/* ============================================================
+   INTERACTIVE FILTER (Page 1 KPIs + Charts)
+   ============================================================ */
+function applyFilter(){
+  const g  = document.getElementById('sl-gender').value;
+  const ct = document.getElementById('sl-contract').value;
+  const key = `${g}|${ct}`;
+  const d = STATS[key];
+  if(!d) return;
+
+  document.getElementById('kv-total').textContent   = d.n.toLocaleString();
+  document.getElementById('kv-churned').textContent = d.ch.toLocaleString();
+  document.getElementById('kv-cr').textContent      = (d.cr*100).toFixed(2)+'%';
+  document.getElementById('kv-mc').textContent      = '$'+d.amc.toFixed(2);
+  document.getElementById('kv-at').textContent      = d.at.toFixed(2);
+  document.getElementById('dc-total').textContent   = d.n.toLocaleString();
+
+  document.getElementById('sl-retained').textContent = (d.n-d.ch).toLocaleString();
+  document.getElementById('sl-at').textContent = d.at.toFixed(2)+' mo';
+  document.getElementById('sl-mc').textContent = '$'+d.amc.toFixed(2);
+  const risk = d.cr>0.35?'🔴 HIGH':d.cr>0.15?'🟠 MEDIUM':'🟢 LOW';
+  document.getElementById('sl-risk').textContent = risk;
+
+  buildPage1(d);
+}
+
+function resetFilter(){
+  document.getElementById('sl-gender').value   = 'All';
+  document.getElementById('sl-contract').value = 'All';
+  applyFilter();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+window.addEventListener('load',()=>{
+  buildPage1(STATS['All|All']);
+  buildPage2();
+  buildPage3();
+  buildPage4();
+});
+</script>
+
+
+</body></html>
